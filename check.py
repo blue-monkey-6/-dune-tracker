@@ -35,15 +35,26 @@ def ntfy(title, message):
         print("ntfy failed:", e)
 
 
+LAST_SNIPPET = ""
+
+
 def read_state(page):
+    global LAST_SNIPPET
     """Returns (state, initial_has_times). state: shows | none | unknown | no_tab"""
     page.goto(URL, wait_until="domcontentloaded", timeout=45000)
     try:
         page.wait_for_load_state("networkidle", timeout=20000)
     except Exception:
         pass
+    try:
+        page.get_by_text(DATE_LABEL, exact=True).first.wait_for(timeout=20000)
+    except Exception:
+        pass
     initial = page.inner_text("body")
     initial_has_times = bool(TIME_RE.search(initial))
+    LAST_SNIPPET = f"[{page.title()}] " + re.sub(r"\s+", " ", initial)[:200]
+    print("PAGE TITLE:", page.title(), "| URL:", page.url)
+    print("PAGE TEXT:", re.sub(r"\s+", " ", initial)[:600])
 
     tab = page.get_by_text(DATE_LABEL, exact=True).first
     if tab.count() == 0:
@@ -88,7 +99,7 @@ def main():
                     for u in apis[:15]:
                         print("  json response:", u)
                     ntfy("Dune tracker test",
-                         f"Test OK. {DATE_LABEL} status: {state}. Showtimes seen on first load: {initial_times}.")
+                         f"Test OK. {DATE_LABEL} status: {state}. Showtimes seen on first load: {initial_times}. Page: {LAST_SNIPPET}")
                 if state == "shows":
                     ntfy(f"Dune Part 3 - {DATE_LABEL} tickets are live!",
                          f"Star Cineplex now has shows on {DATE_LABEL}. Open and book now.")
