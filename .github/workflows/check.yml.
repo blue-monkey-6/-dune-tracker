@@ -1,0 +1,44 @@
+name: Dune tracker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub's minimum; the script checks every 60s within each run
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Test mode: one check, shows what the site returned, sends a test phone alert"
+        type: boolean
+        default: true
+
+permissions:
+  actions: write   # lets the job turn itself off after the alert is sent
+  contents: read
+
+concurrency:
+  group: dune-tracker
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests playwright
+      - id: run
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TARGET_URL: https://starcineplex.com/movies/dune-part-three
+          DATE_LABEL: "25 Dec"
+          TEST_MODE: ${{ github.event.inputs.test == 'true' }}
+          CHECKS: "4"
+          INTERVAL: "60"
+        run: python check.py
+      - name: Stop after alert
+        if: steps.run.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable "Dune tracker" --repo "${{ github.repository }}"
