@@ -31,7 +31,7 @@ jobs:
       - id: run
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          TARGET_URL: https://starcineplex.com/movies/dune-part-three
+          TARGET_URL: https://ticket.cineplexbd.com/
           DATE_LABEL: "25 Dec"
           TEST_MODE: ${{ github.event.inputs.test == 'true' }}
           CHECKS: "4"
